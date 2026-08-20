@@ -1,0 +1,14 @@
+{
+  "name": "scoring-engine",
+  "version": "1.0.0",
+  "description": "Spatial distance and multi-factor confidence scoring engine for bus tracking",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "node --test dist/tests/**/*.test.js",
+    "build": "tsc",
+    "demo": "tsc && node dist/demo.js"
+  },
+  "keywords": ["bus-tracking", "telemetry", "confidence-scoring", "geospatial"],
+  "author": "",
+  "license": "ISC"
+}

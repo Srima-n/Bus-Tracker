@@ -1,0 +1,44 @@
+[
+  {
+    "stopId": "STOP_01",
+    "name": "South Terminal",
+    "latitude": 17.0005,
+    "longitude": 82.2300,
+    "sequence": 1
+  },
+  {
+    "stopId": "STOP_02",
+    "name": "Industrial Estate",
+    "latitude": 17.0050,
+    "longitude": 82.2350,
+    "sequence": 2
+  },
+  {
+    "stopId": "STOP_03",
+    "name": "Kotturu Junction",
+    "latitude": 17.0100,
+    "longitude": 82.2400,
+    "sequence": 3
+  },
+  {
+    "stopId": "STOP_04",
+    "name": "Teacher's Colony",
+    "latitude": 17.0150,
+    "longitude": 82.2450,
+    "sequence": 4
+  },
+  {
+    "stopId": "STOP_05",
+    "name": "Main Highway Hub",
+    "latitude": 17.0193,
+    "longitude": 82.2558,
+    "sequence": 5
+  },
+  {
+    "stopId": "STOP_06",
+    "name": "North Transit Center",
+    "latitude": 17.0250,
+    "longitude": 82.2600,
+    "sequence": 6
+  }
+]

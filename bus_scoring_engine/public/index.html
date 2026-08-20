@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Live Bus Tracker & Passenger Arrival Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      margin: 0; 
+      font-family: system-ui, -apple-system, sans-serif; 
+      display: flex; 
+      height: 100vh; 
+      background: #0b0f19; 
+      color: #f8fafc; 
+      overflow: hidden;
+    }
+    
+    /* Responsive Layout */
+    #sidebar { 
+      width: 420px; 
+      background: #111827; 
+      color: #fff; 
+      padding: 20px; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 14px; 
+      overflow-y: auto; 
+      border-right: 1px solid #1f2937; 
+      z-index: 1000;
+    }
+    
+    #map { flex: 1; height: 100%; }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      #sidebar { 
+        width: 100%; 
+        height: 50vh; 
+        border-right: none; 
+        border-top: 1px solid #1f2937; 
+        order: 2; 
+        padding: 16px;
+      }
+      #map { 
+        width: 100%; 
+        height: 50vh; 
+        order: 1; 
+      }
+    }
+
+    .card { background: #1f2937; padding: 16px; border-radius: 12px; border: 1px solid #374151; }
+    
+    .badge { 
+      display: inline-block; 
+      padding: 4px 10px; 
+      border-radius: 20px; 
+      font-weight: 700; 
+      font-size: 11px; 
+      text-transform: uppercase; 
+      letter-spacing: 0.5px; 
+    }
+    .badge-high { background: #10b981; color: #022c22; }
+    .badge-medium { background: #f59e0b; color: #451a03; }
+    .badge-low { background: #ef4444; color: #450a0a; }
+    .badge-wait { background: #4b5563; color: #111827; }
+    
+    .header-title { display: flex; align-items: center; justify-content: space-between; margin: 0; }
+    .header-title h1 { font-size: 18px; font-weight: 800; color: #f9fafb; margin: 0; }
+
+    /* Route Direction Toggle */
+    .direction-toggle {
+      display: flex;
+      background: #0b0f19;
+      border-radius: 8px;
+      padding: 3px;
+      border: 1px solid #374151;
+      margin-top: 6px;
+    }
+    .dir-btn {
+      flex: 1;
+      text-align: center;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #9ca3af;
+      border-radius: 6px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+    .dir-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .bus-item { background: #111827; border: 1px solid #374151; border-radius: 8px; padding: 12px; margin-top: 8px; }
+    
+    /* Stop Timeline Styling */
+    .stop-timeline { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .stop-item { 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      background: #111827; 
+      border: 1px solid #374151; 
+      padding: 10px 14px; 
+      border-radius: 8px; 
+      transition: border-color 0.2s ease;
+    }
+    .stop-item.active-stop { border-color: #38bdf8; background: #0f172a; }
+    .stop-name { font-weight: 600; font-size: 13px; color: #e5e7eb; display: flex; align-items: center; gap: 8px; }
+    .stop-eta { font-size: 13px; font-weight: 800; color: #38bdf8; font-family: monospace; }
+    .stop-eta.arriving { color: #10b981; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    
+    .stat-row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; font-size: 13px; color: #9ca3af; }
+    .stat-val { font-weight: 700; color: #38bdf8; font-family: monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <div class="header-title">
+      <h1>🚏 Live Passenger Transit</h1>
+      <span id="activeBusesBadge" class="badge badge-wait">0 ACTIVE</span>
+    </div>
+
+    <!-- Direction Selector -->
+    <div class="direction-toggle">
+      <button id="btnOutbound" class="dir-btn active" onclick="setDirection('OUTBOUND')">➡️ Northbound (To Hub)</button>
+      <button id="btnInbound" class="dir-btn" onclick="setDirection('INBOUND')">⬅️ Southbound (To Terminal)</button>
+    </div>
+
+    <!-- Active Fleet Quorum Status -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-weight:700; font-size:12px; color:#9ca3af; text-transform:uppercase;">Verified Fleet</span>
+        <span style="font-size:11px; color:#10b981; font-weight:600;">Quorum Fused</span>
+      </div>
+      <div id="busListContainer">
+        <p style="font-size:12px; color:#6b7280; margin:0;">Waiting for driver or passenger broadcast...</p>
+      </div>
+    </div>
+
+    <!-- Upcoming Stop Arrival Predictions -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-weight:700; font-size:12px; color:#9ca3af; text-transform:uppercase;">Stop Arrival Forecast</span>
+        <span id="dirLabel" style="font-size:11px; color:#38bdf8; font-weight:600;">Northbound</span>
+      </div>
+      <div id="stopsListContainer" class="stop-timeline">
+        <p style="font-size:12px; color:#6b7280; margin:0;">Loading corridor stops...</p>
+      </div>
+    </div>
+
+    <!-- Live Ingested Device Telemetry -->
+    <div class="card" style="font-size:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-weight:700; font-size:11px; color:#9ca3af; text-transform:uppercase;">Raw Telemetry Probe</span>
+        <span id="singleStatusBadge" class="badge badge-wait">IDLE</span>
+      </div>
+      <div class="stat-row"><span>Confidence Score:</span><span id="scoreText" class="stat-val">--</span></div>
+      <div class="stat-row"><span>Cross-Track Distance:</span><span id="distVal" class="stat-val">-- m</span></div>
+      <div class="stat-row"><span>Speed:</span><span id="speedVal" class="stat-val">-- km/h</span></div>
+      <div class="stat-row"><span>Vibration (Variance):</span><span id="vibVal" class="stat-val">--</span></div>
+      <div class="stat-row"><span>Cell Tower ID:</span><span id="cellVal" class="stat-val">--</span></div>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <script>
+    const map = L.map('map', { zoomControl: true }).setView([17.0150, 82.2450], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Reference Route Polyline
+    const routeCoords = [
+      [17.0005, 82.2300],
+      [17.0050, 82.2350],
+      [17.0100, 82.2400],
+      [17.0150, 82.2450],
+      [17.0193, 82.2558],
+      [17.0250, 82.2600]
+    ];
+    const polyline = L.polyline(routeCoords, { color: '#3b82f6', weight: 6, opacity: 0.85 }).addTo(map);
+
+    // Icons
+    const stopIcon = L.divIcon({
+      className: 'custom-stop-icon',
+      html: '<div style="background:#f59e0b; color:black; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; border:2px solid white; box-shadow:0 0 6px rgba(0,0,0,0.5);">🚏</div>',
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+
+    const busIcon = L.divIcon({
+      className: 'custom-bus-icon',
+      html: '<div style="background:#2563eb; color:white; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:20px; border:2px solid white; box-shadow:0 0 12px rgba(37,99,235,0.7);">🚌</div>',
+      iconSize: [36, 36],
+      iconAnchor: [18, 18]
+    });
+
+    let currentDirection = 'OUTBOUND';
+    let cachedStops = [];
+    let cachedETAs = [];
+    const stopMarkers = {};
+    const busMarkers = {};
+
+    function setDirection(dir) {
+      currentDirection = dir;
+      document.getElementById('btnOutbound').className = `dir-btn ${dir === 'OUTBOUND' ? 'active' : ''}`;
+      document.getElementById('btnInbound').className = `dir-btn ${dir === 'INBOUND' ? 'active' : ''}`;
+      document.getElementById('dirLabel').innerText = dir === 'OUTBOUND' ? 'Northbound (To Hub)' : 'Southbound (To Terminal)';
+      renderStops(cachedStops, cachedETAs);
+    }
+
+    function renderStops(stops, etas = []) {
+      cachedStops = stops;
+      cachedETAs = etas;
+      const container = document.getElementById('stopsListContainer');
+      if (!stops || stops.length === 0) return;
+
+      // Handle Direction Display Sequence
+      const displayStops = currentDirection === 'OUTBOUND' ? [...stops] : [...stops].reverse();
+
+      container.innerHTML = displayStops.map((s, idx) => {
+        const etaObj = etas.find(e => e.stopId === s.stopId);
+        const etaDisplay = etaObj ? etaObj.etaText : '--';
+        const isArriving = etaObj && etaObj.status === 'ARRIVING_NOW';
+
+        return `
+          <div class="stop-item ${isArriving ? 'active-stop' : ''}">
+            <div class="stop-name">
+              <span>🚏</span>
+              <span>${s.name}</span>
+            </div>
+            <div class="stop-eta ${isArriving ? 'arriving' : ''}">
+              ${etaDisplay}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Add map markers
+      stops.forEach(s => {
+        if (!stopMarkers[s.stopId]) {
+          stopMarkers[s.stopId] = L.marker([s.latitude, s.longitude], { icon: stopIcon })
+            .addTo(map)
+            .bindPopup(`<b>🚏 ${s.name}</b><br>Sequence #${s.sequence}`);
+        }
+      });
+    }
+
+    // Connect to SSE Stream
+    const evtSource = new EventSource('/api/stream');
+    evtSource.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      if (data.stops) {
+        const latestETAs = (data.activeBuses && data.activeBuses.length > 0) ? data.activeBuses[0].stopETAs : [];
+        renderStops(data.stops, latestETAs);
+      }
+
+      if (data.latestPing) {
+        const p = data.latestPing;
+        const evalData = p.evaluation || {};
+        document.getElementById('scoreText').innerText = `${evalData.confidenceScore || 0}%`;
+        document.getElementById('distVal').innerText = `${evalData.distanceToRouteMeters || '--'} m`;
+        document.getElementById('speedVal').innerText = `${p.speed_kmh} km/h`;
+        document.getElementById('vibVal').innerText = `${p.accel_variance}`;
+        document.getElementById('cellVal').innerText = p.cell ? (p.cell.cid || p.cell.identifier || 'N/A') : 'N/A';
+
+        const badge = document.getElementById('singleStatusBadge');
+        if (evalData.isOnBus) {
+          badge.innerText = 'ON BUS';
+          badge.className = 'badge badge-high';
+        } else {
+          badge.innerText = 'PROBATION';
+          badge.className = 'badge badge-low';
+        }
+      }
+
+      if (data.activeBuses) {
+        const buses = data.activeBuses;
+        const busCountBadge = document.getElementById('activeBusesBadge');
+        const busList = document.getElementById('busListContainer');
+
+        busCountBadge.innerText = `${buses.length} ACTIVE`;
+        busCountBadge.className = buses.length > 0 ? 'badge badge-high' : 'badge badge-wait';
+
+        if (buses.length === 0) {
+          busList.innerHTML = '<p style="font-size:12px; color:#6b7280; margin:0;">No active buses broadcasting right now.</p>';
+        } else {
+          busList.innerHTML = buses.map(b => `
+            <div class="bus-item">
+              <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px; color:#38bdf8;">
+                <span>${b.busId}</span>
+                <span class="badge ${b.passengerCount >= 2 ? 'badge-high' : 'badge-medium'}">${b.passengerCount} PASSENGER(S)</span>
+              </div>
+              <div style="font-size:12px; color:#cbd5e1; margin-top:6px;">
+                Speed: <strong>${b.speedKmh} km/h</strong> | Score: <strong>${b.fusedConfidenceScore}%</strong>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Render bus markers
+        const activeIds = new Set();
+        buses.forEach(b => {
+          activeIds.add(b.busId);
+          const latLng = [b.latitude, b.longitude];
+
+          if (!busMarkers[b.busId]) {
+            busMarkers[b.busId] = L.marker(latLng, { icon: busIcon })
+              .addTo(map)
+              .bindPopup(`<b>🚌 ${b.busId}</b><br>Passengers: ${b.passengerCount}<br>Speed: ${b.speedKmh} km/h<br>Score: ${b.fusedConfidenceScore}%`);
+          } else {
+            busMarkers[b.busId].setLatLng(latLng);
+            busMarkers[b.busId].setPopupContent(`<b>🚌 ${b.busId}</b><br>Passengers: ${b.passengerCount}<br>Speed: ${b.speedKmh} km/h<br>Score: ${b.fusedConfidenceScore}%`);
+          }
+          map.panTo(latLng);
+        });
+
+        Object.keys(busMarkers).forEach(id => {
+          if (!activeIds.has(id)) {
+            map.removeLayer(busMarkers[id]);
+            delete busMarkers[id];
+          }
+        });
+      }
+    };
+  </script>
+</body>
+</html>

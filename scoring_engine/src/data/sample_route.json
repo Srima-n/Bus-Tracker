@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "route_id": "ROUTE_101",
+        "route_name": "Main Highway Corridor (Track A)",
+        "direction": "NORTHBOUND"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [82.250000, 17.010000],
+          [82.252000, 17.014000],
+          [82.255905, 17.019401],
+          [82.258000, 17.023000],
+          [82.261000, 17.028000],
+          [82.265000, 17.035000]
+        ]
+      }
+    }
+  ]
+}

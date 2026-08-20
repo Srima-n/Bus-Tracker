@@ -1,0 +1,26 @@
+[
+  {
+    "stop_id": "STOP_01",
+    "name": "South Terminal",
+    "sequence": 1,
+    "lat": 17.010000,
+    "lng": 82.250000,
+    "expected_cell_ids": ["405-854-177-4312901111"]
+  },
+  {
+    "stop_id": "STOP_02",
+    "name": "Junction Central",
+    "sequence": 2,
+    "lat": 17.019401,
+    "lng": 82.255905,
+    "expected_cell_ids": ["405-854-177-4312907778"]
+  },
+  {
+    "stop_id": "STOP_03",
+    "name": "North Hub",
+    "sequence": 3,
+    "lat": 17.035000,
+    "lng": 82.265000,
+    "expected_cell_ids": ["405-854-177-4312909999"]
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "name": "bus_scoring_engine",
+  "version": "1.0.0",
+  "description": "Bus Confidence Scoring Engine based on GPS, Speed, Vibration, and Cell Corridor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test_simulation.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  },
+  "keywords": [
+    "bus-tracking",
+    "telemetry",
+    "confidence-scoring",
+    "live-dashboard"
+  ],
+  "author": "",
+  "license": "ISC"
+}

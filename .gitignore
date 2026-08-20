@@ -1,0 +1,34 @@
+# Dependencies & packages
+node_modules/
+package-lock.json
+.pnpm-store/
+
+# Flutter & Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+
+# Android build outputs & caches
+bus_tracker_app/android/.gradle/
+bus_tracker_app/android/app/build/
+bus_tracker_app/android/local.properties
+*.keystore
+*.jks
+
+# IDE & OS files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+
+# Logs & scratch
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
